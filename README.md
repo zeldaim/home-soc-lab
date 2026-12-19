@@ -106,7 +106,7 @@ terraform-soc/
 
 ## Key Troubleshooting
 
-Full write-ups (13 cases, Korean): [`docs/troubleshooting.md`](docs/troubleshooting.md)
+Summary of 12 cases (Korean): [`docs/troubleshooting.md`](docs/troubleshooting.md) · full write-ups live in [soc-detection-notes](https://github.com/zeldaim/soc-detection-notes)
 
 | Problem | Root Cause | Fix |
 |---------|-----------|-----|

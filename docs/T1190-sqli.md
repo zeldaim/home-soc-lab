@@ -100,4 +100,4 @@ To verify 100006 and the block:
 - Wazuh loads rules into memory: edit → `wazuh-control restart` → **new** traffic → check alerts. Old log lines are not re-evaluated.
 - When a child rule does not fire, check the parent (`if_sid`) first.
 - In the Docker deployment `local_rules.xml` lives inside the manager container, not on the host.
-- Details: [troubleshooting.md #1](troubleshooting.md#1-sqli-커스텀-룰-100005-미발동-t1190)
+- Details: [soc-detection-notes · sqli-custom-rule-not-firing](https://github.com/zeldaim/soc-detection-notes/blob/main/troubleshooting/wazuh-rules/sqli-custom-rule-not-firing.md)
