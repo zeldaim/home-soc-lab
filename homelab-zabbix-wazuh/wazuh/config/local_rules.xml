@@ -8,6 +8,16 @@
       <id>T1110</id>
     </mitre>
   </rule>
+
+  <!-- 보완: 존재하지 않는 사용자 실패(5710)는 5760 이 아니라서 100001 에 안 걸린다 (재현으로 확인, docs/replay-2026-12-20.md) -->
+  <rule id="100002" level="10" frequency="5" timeframe="60">
+    <if_matched_sid>5710</if_matched_sid>
+    <same_source_ip />
+    <description>SSH Brute Force Attack Detected (non-existent users) - MITRE T1110</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
 </group>
 
 <group name="nmap,recon,">

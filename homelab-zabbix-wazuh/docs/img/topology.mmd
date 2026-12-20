@@ -1,0 +1,21 @@
+flowchart LR
+  subgraph PC["Windows 호스트 · Docker Desktop"]
+    subgraph NET["docker network zabbix-lab_default"]
+      SIM["snmpsim<br/>FortiGate 모사<br/>UDP 161"]
+      ZS["zbx-server<br/>Zabbix 7.0"]
+      DB[("zbx-db<br/>PostgreSQL")]
+      ZW["zbx-web<br/>:8081"]
+      WZ["wazuh manager 4.9.0<br/>local_rules.xml<br/>(100001 · 100002 · 100004 · 100005 · 100006)"]
+    end
+    LOG[["샘플 로그<br/>FortiGate 5줄 · 공식 32줄<br/>SSH · 포트스캔 · SQLi"]]
+  end
+  USER(("브라우저"))
+  SIM -- "SNMP v2c 1분 폴링" --> ZS
+  ZS <--> DB
+  ZW <--> ZS
+  USER -- "127.0.0.1:8081" --> ZW
+  LOG -- "localfile · wazuh-logtest" --> WZ
+  ZS --> ZP["Problems<br/>CPU · 메모리 · VPN · IPS · HA"]
+  WZ --> WA["alerts.json<br/>룰 매칭 알림"]
+  classDef out fill:#fff3cd,stroke:#b58900,color:#000
+  class ZP,WA out

@@ -44,6 +44,10 @@ Wazuh 는 4.9.0 매니저 단독, `wazuh/config/ossec.conf` 에서 취약점 탐
 - 기본값의 취약점 탐지를 켜 두면 CVE 피드로 컨테이너가 8GB 넘게 커진다 (이 홈랩에서 두 번 겪음).
 
 ## 토폴로지
+![topology](docs/img/topology.png)
+
+(아래는 같은 구조의 텍스트 버전, GitHub 에서 그림으로 렌더링된다)
+
 ```mermaid
 flowchart LR
   subgraph host["Windows 호스트 (Docker Desktop)"]
@@ -74,4 +78,11 @@ flowchart LR
   `https://raw.githubusercontent.com/wazuh/wazuh/v4.9.0/ruleset/testing/tests/fortigate.ini`
 
 ## home-soc-lab 시나리오 재현 (2026-12-20)
-`zeldaim/home-soc-lab` 의 탐지 룰(100001 · 100004 · 100005 · 100006)을 이 홈랩의 Wazuh 4.9.0 에 `wazuh/config/local_rules.xml` 로 올리고, 공격 로그를 `wazuh-logtest` 세션으로 재생했다. 로그는 직접 만든 샘플이다 (`wazuh/attacks/attack_samples.json`). 상세 결과와 해석은 `home-soc-lab/docs/replay-2026-12-20.md`.
+`zeldaim/home-soc-lab` 의 탐지 룰(100001 · 100004 · 100005 · 100006, 재현 중 발견한 공백을 메우려 100002 추가)을 이 홈랩의 Wazuh 4.9.0 에 `wazuh/config/local_rules.xml` 로 올리고, 공격 로그를 `wazuh-logtest` 세션으로 재생했다. 로그는 직접 만든 샘플이다 (`wazuh/attacks/attack_samples.json`). 상세 결과와 해석은 `home-soc-lab/docs/replay-2026-12-20.md`.
+
+## 화면 캡처 (장애 상태, 2026-12-20)
+| 문제 목록: 트리거 6개 발화 (4개는 1분 뒤 RESOLVED) | 최신 데이터: 항목 40개 중 6개만 값이 있음 |
+|---|---|
+| ![problems](docs/img/zabbix-problems.png) | ![latest](docs/img/zabbix-latest-data.png) |
+
+문제 목록 맨 아래 "Zabbix agent is not available" 은 기본 호스트 `Zabbix server` 에 에이전트 컨테이너를 따로 띄우지 않아서 나는 것으로, 이 실습과 무관하다.
