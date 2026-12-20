@@ -1,3 +1,4 @@
 .env
 wazuh/logs/
 .omc/
+rtu-real/state/level

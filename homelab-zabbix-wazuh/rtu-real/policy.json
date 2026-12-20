@@ -1,0 +1,8 @@
+{
+  "_comment": "modbus/sidecar_policy.example.json 을 홈랩 시험용으로 바꾼 것: scada 신원을 컨테이너 안 127.0.0.1 로, 읽기 전용 monitor 를 그 밖의 모든 출발지(예: 127.0.0.2)로 둔다.",
+  "envelope": { "LL": 20, "LOW": 50, "HIGH": 170, "HH": 190 },
+  "roles": {
+    "scada": { "match": ["127.0.0.1"], "fc": [1, 2, 3, 4, 5], "write_addr": [0, 1], "writes_per_min": 6 },
+    "monitor": { "match": ["*"], "fc": [1, 2, 3, 4] }
+  }
+}

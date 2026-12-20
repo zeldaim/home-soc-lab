@@ -88,4 +88,9 @@ flowchart LR
 문제 목록 맨 아래 "Zabbix agent is not available" 은 기본 호스트 `Zabbix server` 에 에이전트 컨테이너를 따로 띄우지 않아서 나는 것으로, 이 실습과 무관하다.
 
 ## RTU 연동 시험 (2026-12-20)
-`rtu-metrics-sim`(nginx)이 RTU 사이드카와 같은 형식의 `/metrics` 를 내주고(`rtu-sim/make_metrics.py normal|incident`), 이 Zabbix 에 `RTU Sidecar by HTTP` 템플릿을 올려 시험했다. 템플릿과 설명은 `reservoir-rtu-lab` 의 `monitoring/zabbix/` (브랜치 `feat/zabbix-rtu-template`). 실제 사이드카에는 연결하지 않았다.
+`reservoir-rtu-lab` 의 **실제 `modbus/sidecar_proxy.py`** 를 컨테이너 `rtu-sidecar` 에서 돌리고, 그 뒤에 RTU 대역(`rtu-real/rtu_stub.py`, 수위를 돌려주는 Modbus 스텁)을, 앞에는 트래픽 생성기(`rtu-real/traffic.py`)를 둔다. 지표는 사이드카 코드가 만들고, Zabbix 의 `RTU Sidecar by HTTP` 템플릿이 읽는다 (템플릿과 결과는 `reservoir-rtu-lab` 의 `monitoring/zabbix/`, 브랜치 `feat/zabbix-rtu-template`).
+
+- 모드 바꾸기: `echo incident > rtu-real/state/mode` (normal · incident · dry). 트래픽 생성기가 1초마다 읽는다.
+- 사이드카 코드 위치는 `.env` 의 `RTU_REPO_DIR` (기본 `../reservoir-rtu-lab`). 지표 포트(9102)는 컨테이너 네트워크 안에서만 열린다.
+- 한계: 실제 RTU 장치(ESP32)는 쓰지 않았다. 프록시 모드는 서버의 안전 모드 · 차단 지시를 받지 않아 그 두 경보는 시험하지 못했다.
+- `rtu-metrics-sim`(nginx 로 고정 지표 제공)은 초기 시험용으로 남겨 두었다. 실제 사이드카를 쓰면 필요 없다.
