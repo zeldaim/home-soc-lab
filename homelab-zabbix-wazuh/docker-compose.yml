@@ -1,0 +1,65 @@
+# 홈랩 Zabbix 7.0 (PostgreSQL). 비밀번호는 .env 에서 읽는다 (.env 는 커밋하지 않는다).
+# 웹 화면은 127.0.0.1:8081 에만 연다.
+services:
+  zbx-db:
+    image: postgres:15.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD}
+      POSTGRES_DB: zabbix
+    volumes:
+      - zbx-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 5s
+      retries: 20
+
+  zbx-server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    restart: unless-stopped
+    depends_on:
+      zbx-db:
+        condition: service_healthy
+    environment:
+      DB_SERVER_HOST: zbx-db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD}
+      POSTGRES_DB: zabbix
+    ports:
+      - "127.0.0.1:10051:10051"
+
+  zbx-web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    restart: unless-stopped
+    depends_on:
+      - zbx-server
+    environment:
+      ZBX_SERVER_HOST: zbx-server
+      DB_SERVER_HOST: zbx-db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD}
+      POSTGRES_DB: zabbix
+      PHP_TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:8081:8080"
+
+  # FortiGate 모사 SNMP 에이전트 (community = fortigate, 데이터 = snmpsim/data/fortigate.snmprec)
+  snmpsim:
+    image: python:3.12-slim
+    restart: unless-stopped
+    command: sh -c "pip install -q snmpsim cryptography && snmpsim-command-responder --data-dir=/data --agent-udpv4-endpoint=0.0.0.0:161 --process-user=nobody --process-group=nogroup"
+    volumes:
+      - ./snmpsim/data:/data:ro
+
+  # Wazuh 매니저 (비교용, 인덱서/대시보드 없이 매니저만). FortiGate 로그 파일을 읽어 alerts.json 으로 확인한다.
+  wazuh:
+    image: wazuh/wazuh-manager:4.9.0
+    restart: unless-stopped
+    volumes:
+      - ./wazuh/logs:/var/log/fgt-sim
+      - ./wazuh/config/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ./wazuh/config/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+
+volumes:
+  zbx-db-data:

@@ -1,0 +1,77 @@
+# zabbix-lab — Zabbix 7.0 + FortiGate 모사 홈랩
+
+`docker compose up -d` → http://127.0.0.1:8081 (Admin / 비밀번호는 `.env` 의 `ZBX_ADMIN_PASSWORD`, 커밋 금지).
+
+## 구성
+- `zbx-db`(PostgreSQL 15) · `zbx-server` · `zbx-web` (Zabbix 7.0.32)
+- `snmpsim`: FortiGate 모사 SNMP 에이전트 (community `fortigate`). 값은 `snmpsim/make_fortigate.py normal|incident` 로 바꾸고 `docker compose restart snmpsim`.
+- 템플릿: MagnoMonteCerqueira/fortinet-zabbix 의 4.4 템플릿을 7.0 으로 변환해 import (참고: Zabbix 7.0 에는 공식 "FortiGate by SNMP" 템플릿이 이미 있다).
+
+## 변환 · 추가 (원본 대비)
+- 7.0 에 없는 옛 모듈 템플릿 링크 3개(EtherLike-MIB · Generic · Interfaces SNMPv2)와, 그 모듈의 icmppingsec 항목을 쓰는 "ICMP response time" 그래프 제거.
+- 트리거 식은 import 가 7.0 문법으로 자동 변환한다 (`{$CPU.UTIL.CRIT}` 같은 매크로는 유지됨).
+- 보안 트리거 4개 추가: VPN 터널 감소(High) · IPS 심각 탐지 증가(High) · HA 모드 변경(Average) · SSL-VPN 사용자 초과(Warning, `{$SSLVPN.USERS.MAX}`=20).
+
+## 검증 결과 (2026-12-20, 모사 장비)
+normal → incident 로 바꾼 뒤 6개 트리거 모두 발화:
+| 트리거 | 발화까지 | 비고 |
+|---|---|---|
+| VPN 터널 감소 · IPS 심각 증가 · HA 변경 · SSL-VPN 초과 | 수집 1주기 (1분 이내) | `change()` 트리거는 값이 같아지면 1분 뒤 자동 해소 |
+| CPU 80% 초과 · 메모리 80% 초과 | 약 5분 | `min(5m)` 이라 5분 지속해야 함 |
+
+## 한계
+- 모사 데이터는 템플릿 항목 40개 중 6개만 값이 있다. 나머지는 '값 없음'.
+- `change()` 보안 트리거는 1분 만에 자동 해소돼, 알림 채널이 그 사이 못 받으면 놓칠 수 있다 (개선: 수동 닫기 또는 `count()` 기반).
+
+## Wazuh vs Zabbix 비교 (2026-12-20)
+같은 장애 5가지를 Zabbix 는 SNMP 수치로, Wazuh 는 FortiGate 로그(`wazuh/fortigate_incidents.log`)로 본 결과.
+Wazuh 는 4.9.0 매니저 단독, `wazuh/config/ossec.conf` 에서 취약점 탐지(vulnerability-detection)를 끄고 로그 수집(`/var/log/fgt-sim/fortigate.log`)을 추가했다.
+
+| 장애 | Zabbix | Wazuh | 
+|---|---|---|
+| VPN 터널 다운 | High (터널 수 감소, 1분 내) | rule 81636, level 1, **알림 없음** |
+| HA 전환 | Average (모드 변경) | rule 81642, level 3, 알림 (설명은 "member join") |
+| IPS 심각 탐지 | High (카운터 증가) | rule 81629, level 6, 알림 ("attack dropped") |
+| 관리자 로그인 실패 | **감지 못 함** (SNMP 에 없음) | rule 81606, level 4, 알림 |
+| 메모리 부족 (conserve mode) | Average (80% 초과 5분 지속) | rule 81603, level 0, **알림 없음** |
+
+읽는 법: Zabbix 는 장비 상태 수치(VPN 터널 수, CPU, 메모리), Wazuh 는 이벤트 로그(로그인 실패, 공격 차단)에 강하다. 서로의 사각지대를 메운다.
+
+한계 (중요):
+- Wazuh 입력은 **내가 FortiOS 형식을 흉내 내 직접 쓴 로그 5줄**이다. 실제 FortiGate 로그가 아니므로 logid · 문구에 따라 매칭 결과가 달라질 수 있다.
+- HA 로그의 "member join" 설명은 샘플 문구 때문에 매칭된 것으로, 실제 failover 로그의 룰과 다를 수 있다.
+- Wazuh 는 룰 매칭만 봤고 인덱서 · 대시보드 · 알림 전송은 구성하지 않았다.
+- 기본값의 취약점 탐지를 켜 두면 CVE 피드로 컨테이너가 8GB 넘게 커진다 (이 홈랩에서 두 번 겪음).
+
+## 토폴로지
+```mermaid
+flowchart LR
+  subgraph host["Windows 호스트 (Docker Desktop)"]
+    subgraph net["docker network: zabbix-lab_default"]
+      SIM["snmpsim<br/>FortiGate 모사<br/>UDP 161, community fortigate"]
+      ZS["zbx-server<br/>Zabbix 7.0"]
+      DB[("zbx-db<br/>PostgreSQL 15")]
+      ZW["zbx-web<br/>nginx + PHP"]
+      WZ["wazuh<br/>manager 4.9.0<br/>취약점 탐지 OFF"]
+    end
+    LOG[["wazuh/logs/fortigate.log<br/>(FortiGate 형식 로그)"]]
+  end
+  USER(("브라우저<br/>127.0.0.1:8081"))
+  SIM -- "SNMP v2c 폴링 1분" --> ZS
+  ZS <--> DB
+  ZW <--> ZS
+  ZW <--> DB
+  USER --> ZW
+  LOG -- "localfile 수집" --> WZ
+  WZ --> ALERT["alerts.json<br/>(룰 매칭 알림)"]
+```
+- Zabbix 쪽은 **수치**(CPU · 메모리 · VPN 터널 수 · IPS 카운터), Wazuh 쪽은 **이벤트 로그**를 본다.
+- 웹 화면은 `127.0.0.1` 에만 열려 있다 (외부 노출 없음).
+
+## 시험 로그 출처
+- `wazuh/fortigate_incidents.log`: 직접 만든 5줄 샘플.
+- Wazuh 공식 테스트 로그 32건(`ruleset/testing/tests/fortigate.ini`, 커뮤니티 제공 FortiGate 3.0~6.0 로그, 기대 룰 번호 포함)을 4.9.0 매니저로 돌려 32/32 룰 일치 확인. 라이선스 때문에 레포에는 복사하지 않고 아래 주소에서 받는다:
+  `https://raw.githubusercontent.com/wazuh/wazuh/v4.9.0/ruleset/testing/tests/fortigate.ini`
+
+## home-soc-lab 시나리오 재현 (2026-12-20)
+`zeldaim/home-soc-lab` 의 탐지 룰(100001 · 100004 · 100005 · 100006)을 이 홈랩의 Wazuh 4.9.0 에 `wazuh/config/local_rules.xml` 로 올리고, 공격 로그를 `wazuh-logtest` 세션으로 재생했다. 로그는 직접 만든 샘플이다 (`wazuh/attacks/attack_samples.json`). 상세 결과와 해석은 `home-soc-lab/docs/replay-2026-12-20.md`.
