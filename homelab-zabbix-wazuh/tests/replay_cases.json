@@ -1,0 +1,122 @@
+{
+ "ssh": [
+  {
+   "name": "존재하는 사용자 6회 -> 5번째 100001",
+   "repeat": 6,
+   "line": "Apr 14 14:20:{i:02d} localhost sshd[2301]: Failed password for root from 192.168.190.130 port {p} ssh2",
+   "expect_at": {
+    "5": "100001"
+   }
+  },
+  {
+   "name": "존재하지 않는 사용자 6회 -> 5번째 100002",
+   "repeat": 6,
+   "line": "Apr 14 14:20:{i:02d} localhost sshd[2301]: Failed password for invalid user admin from 192.168.190.130 port {p} ssh2",
+   "expect_at": {
+    "5": "100002"
+   }
+  }
+ ],
+ "portscan": [
+  {
+   "name": "iptables PORTSCAN -> 100004",
+   "repeat": 1,
+   "line": "Apr 14 14:12:50 localhost kernel: PORTSCAN: IN=ens160 OUT= SRC=192.168.190.130 DST=192.168.190.128 PROTO=TCP DPT=22",
+   "expect_at": {
+    "1": "100004"
+   }
+  }
+ ],
+ "sqli_attack": [
+  {
+   "name": "UNION SELECT",
+   "path": "/?id=1%27%20UNION%20SELECT%201,2,3--",
+   "expect_any_of": [
+    "100005",
+    "100007"
+   ]
+  },
+  {
+   "name": "' OR '1'='1",
+   "path": "/?id=1%27%20OR%20%271%27=%271",
+   "expect_any_of": [
+    "100007"
+   ]
+  },
+  {
+   "name": "OR 1=1 (따옴표 없음)",
+   "path": "/?id=1%20OR%201=1",
+   "expect_any_of": [
+    "100007"
+   ]
+  },
+  {
+   "name": ";DROP TABLE",
+   "path": "/?id=1;DROP%20TABLE%20users",
+   "expect_any_of": [
+    "100007"
+   ]
+  },
+  {
+   "name": "admin'-- (주석)",
+   "path": "/?name=admin%27--",
+   "expect_any_of": [
+    "100007"
+   ]
+  },
+  {
+   "name": "시간 지연 sleep()",
+   "path": "/?id=1%20AND%20SLEEP(5)",
+   "expect_any_of": [
+    "100007"
+   ]
+  }
+ ],
+ "sqli_benign": [
+  {
+   "name": "정적 페이지",
+   "path": "/index.html"
+  },
+  {
+   "name": "상품 목록",
+   "path": "/products?category=shoes&page=2"
+  },
+  {
+   "name": "검색 select a hotel",
+   "path": "/search?q=select+a+hotel+in+seoul"
+  },
+  {
+   "name": "검색 android and ios",
+   "path": "/search?q=android+and+ios"
+  },
+  {
+   "name": "검색 rock or pop",
+   "path": "/search?q=rock+or+pop"
+  },
+  {
+   "name": "정렬 파라미터",
+   "path": "/list?sort=price&order=asc"
+  },
+  {
+   "name": "union 이 들어간 주소",
+   "path": "/blog/union-station-guide?utm=1"
+  },
+  {
+   "name": "drop 이 들어간 검색",
+   "path": "/search?q=drop+shipping+guide"
+  }
+ ],
+ "sqli_chain": [
+  {
+   "name": "UNION SELECT 6회 연속 -> 5번째에 연쇄 룰(100006 또는 100008)",
+   "repeat": 6,
+   "path": "/?id=1%27%20UNION%20SELECT%20{i},2,3--",
+   "expect_at_any": {
+    "5": [
+     "100006",
+     "100008"
+    ]
+   }
+  }
+ ]
+}

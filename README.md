@@ -10,6 +10,15 @@ A home SOC environment built from scratch — threat detection rules, active res
 
 ---
 
+## Repository layout
+```
+docs/                      시나리오별 기록 · 탐지 공백 · 트러블슈팅 · 재현 결과 (replay-2026-12-20.md)
+homelab-zabbix-wazuh/      재현 환경 (docker compose: Zabbix 7.0 + FortiGate 모사 + Wazuh 4.9.0)
+  wazuh/config/local_rules.xml   현재 룰 모음 (100001 · 100002 · 100004 · 100005 · 100006 · 100007 · 100008)
+  tests/replay.py                공격/정상 로그 재생 시험 (17건)
+  docs/img/                      구성도 · Zabbix 화면 캡처
+```
+
 ## Architecture
 
 ```mermaid
@@ -56,13 +65,14 @@ graph TB
 ### T1190 — Exploit Public-Facing Application (SQL Injection)
 - **Attack**: SQLi payloads via curl from Kali → Apache on Rocky
 - **Detection**: Custom rule 100005 (child of built-in 31103) — level 10 alert per attempt ✅ verified
-- **Escalation**: Chained rule 100006 — 5+ attempts from same IP within 60s → level 12 — ⏳ written, not verified
-- **Response**: Active Response iptables block (timeout 300s) on 100006 — ⏳ configured, not verified
-- **Gap**: OR-based payloads not detected (see [detection-gaps](docs/detection-gaps.md))
+- **Escalation**: Chained rule 100006 — 5+ attempts from same IP within 60s → level 12 — ✅ fires on the 5th attempt (logtest replay, 2026-12-20)
+- **Response**: Active Response iptables block (timeout 300s) on 100006 — ⏳ configured, still not verified
+- **Gap (closed in replay)**: OR-based / `DROP` / `'--` payloads missed by 100005 are caught by improved rule 100007 (0 false positives on 8 benign requests) — see [detection-gaps](docs/detection-gaps.md)
 
 ### T1110 — Brute Force (SSH)
 - **Attack**: Hydra SSH brute-force from Kali → Rocky
 - **Detection**: Rule chaining — 5+ failed logins within 60s → escalated alert
+- **Gap (fixed)**: failures for non-existent users (rule 5710) bypassed 100001 → rule 100002 added (replay 2026-12-20)
 - **Response**: Active Response iptables block
 - **Validation**: Block confirmed, subsequent connections dropped
 

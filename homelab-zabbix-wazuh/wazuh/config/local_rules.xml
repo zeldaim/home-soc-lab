@@ -48,4 +48,23 @@
       <id>T1190</id>
     </mitre>
   </rule>
+
+  <!-- 개선: 부모를 31100 으로 넓히되, 키워드 단독이 아니라 SQL 구문 형태(UNION SELECT, OR/AND x=y, ;DROP, '--, sleep())일 때만 탐지.
+       재현에서 100005 가 놓친 OR 1=1 · DROP · '-- 를 잡고, 정상 검색어(select a hotel 등)는 안 잡는지 tests/ 로 확인한다. -->
+  <rule id="100007" level="10">
+    <if_sid>31100</if_sid>
+    <url type="pcre2">(?i)(union(\s|\+|%20)+(all(\s|\+|%20)+)?select|(\s|\+|%20)(or|and)(\s|\+|%20)+(%27|')?\w+(%27|')?(\s|\+|%20)*(=|%3D)|;(\s|\+|%20)*(drop|delete|insert|update)|(%27|')(\s|\+|%20)*(--|%23|#)|(%27|')(\s|\+|%20)*(or|and)(\s|\+|%20)|(sleep|benchmark|pg_sleep)(\s|\+|%20)*(\(|%28))</url>
+    <description>SQL Injection pattern detected (SQL syntax form) - MITRE T1190</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+  <rule id="100008" level="12" frequency="5" timeframe="60">
+    <if_matched_sid>100007</if_matched_sid>
+    <same_source_ip />
+    <description>SQL Injection Brute Attack (syntax form) - 5 attempts in 60s - MITRE T1190</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
 </group>

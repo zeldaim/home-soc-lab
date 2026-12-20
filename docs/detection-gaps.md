@@ -48,15 +48,20 @@ Sysmon EventID 13 events reach the manager (`archives.json`, decoder `windows_ev
 
 | Item | Detail |
 |------|--------|
-| Status | ⚠️ Partial |
-| Working | UNION / SELECT based payloads (100005 verified) |
-| Not detected | OR-based payloads (`' OR '1'='1`) |
-| Not verified | 100006 chaining and the Active Response block |
+| Status | ✅ Gap closed in a logtest replay (2026-12-20) · ⚠️ live `alerts.json` and Active Response still unverified |
+| Working | UNION / SELECT (100005) · all tested payload forms via the improved rule 100007 · chain 100006 / 100008 fires on the 5th attempt (logtest) |
+| Not detected by original 100005 | `' OR '1'='1` (only built-in 31164, level 6), `OR 1=1`, `;DROP TABLE`, `admin'--` |
+| Known false positive (original 100005) | `?q=select+a+hotel+in+seoul` |
+| Not verified | Active Response block · live `alerts.json` (logtest only) |
 
 ### Problem
 The deployed 100005 already matches `%27`, so URL encoding alone does not explain the miss. 100005 is a child of the built-in rule **31103** (`if_sid 31103`): if 31103 does not fire for an OR-based payload, 100005 is never evaluated.
 
+### Confirmed 2026-12-20 (details: [replay-2026-12-20.md](replay-2026-12-20.md))
+- 31103 does **not** fire for these inputs. Built-in 31164 (level 6) fires only for the quoted OR; the rest reach only 31100 (level 0), so 100005 is never evaluated.
+- Fix: rule **100007** under parent 31100 with a PCRE2 pattern for SQL *syntax forms* (not bare keywords). 6/6 attack forms detected, 0/8 benign requests flagged. Test: `homelab-zabbix-wazuh/tests/replay.py`.
+
 ### Next steps
-- Feed the exact `access_log` line of the OR-based request to `wazuh-logtest` and check whether 31103 fires
-- If it does not, add a separate rule under the Apache access parent instead of under 31103
-- Verify 100006 and the iptables block (see [T1190-sqli.md](T1190-sqli.md#validation))
+- ~~Feed the exact `access_log` line to `wazuh-logtest`~~ done
+- ~~Add a separate rule under the Apache access parent instead of 31103~~ done (100007 / 100008)
+- Re-check 100007 / 100008 against live `alerts.json`, then verify the iptables Active Response block (see [T1190-sqli.md](T1190-sqli.md#validation))
