@@ -1,0 +1,15 @@
+# HELP rtu_modbus_requests_total Modbus requests by function code
+# TYPE rtu_modbus_requests_total counter
+rtu_modbus_requests_total{fc="3"} 120
+rtu_modbus_requests_total{fc="6"} 12
+# HELP rtu_modbus_denied_total Requests denied by the sidecar, by reason
+# TYPE rtu_modbus_denied_total counter
+rtu_modbus_denied_total{reason="no_role"} 0
+rtu_modbus_denied_total{reason="rate"} 2
+rtu_modbus_denied_total{reason="unsafe:valve_close_at_overflow"} 10
+# TYPE rtu_level_cm gauge
+rtu_level_cm 120
+# TYPE rtu_safe_mode gauge
+rtu_safe_mode 0
+# TYPE rtu_blocked_sources gauge
+rtu_blocked_sources 0

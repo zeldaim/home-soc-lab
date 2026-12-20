@@ -61,5 +61,12 @@ services:
       - ./wazuh/config/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
       - ./wazuh/config/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
 
+  # RTU 사이드카 지표 모사 (nginx 가 rtu-sim/metrics 를 /metrics 로 내준다). RTU Zabbix 템플릿 시험용.
+  rtu-metrics-sim:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./rtu-sim/metrics:/usr/share/nginx/html/metrics:ro
+
 volumes:
   zbx-db-data:

@@ -86,3 +86,6 @@ flowchart LR
 | ![problems](docs/img/zabbix-problems.png) | ![latest](docs/img/zabbix-latest-data.png) |
 
 문제 목록 맨 아래 "Zabbix agent is not available" 은 기본 호스트 `Zabbix server` 에 에이전트 컨테이너를 따로 띄우지 않아서 나는 것으로, 이 실습과 무관하다.
+
+## RTU 연동 시험 (2026-12-20)
+`rtu-metrics-sim`(nginx)이 RTU 사이드카와 같은 형식의 `/metrics` 를 내주고(`rtu-sim/make_metrics.py normal|incident`), 이 Zabbix 에 `RTU Sidecar by HTTP` 템플릿을 올려 시험했다. 템플릿과 설명은 `reservoir-rtu-lab` 의 `monitoring/zabbix/` (브랜치 `feat/zabbix-rtu-template`). 실제 사이드카에는 연결하지 않았다.
