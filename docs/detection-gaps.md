@@ -48,11 +48,11 @@ Sysmon EventID 13 events reach the manager (`archives.json`, decoder `windows_ev
 
 | Item | Detail |
 |------|--------|
-| Status | ✅ Gap closed in a logtest replay (2026-12-20) · ⚠️ live `alerts.json` and Active Response still unverified |
+| Status | ✅ Gap closed in a logtest replay (2026-12-20) and confirmed on live `alerts.json` (2026-12-21) · ⚠️ iptables block still unverified |
 | Working | UNION / SELECT (100005) · all tested payload forms via the improved rule 100007 · chain 100006 / 100008 fires on the 5th attempt (logtest) |
 | Not detected by original 100005 | `' OR '1'='1` (only built-in 31164, level 6), `OR 1=1`, `;DROP TABLE`, `admin'--` |
 | Known false positive (original 100005) | `?q=select+a+hotel+in+seoul` |
-| Not verified | Active Response block · live `alerts.json` (logtest only) |
+| Not verified | The iptables block itself. Active Response *trigger* verified (test command ran when 100008 fired). Corpus numbers: [replay-2026-12-20.md](replay-2026-12-20.md#sqli-룰-측정-공개-페이로드-모음) |
 
 ### Problem
 The deployed 100005 already matches `%27`, so URL encoding alone does not explain the miss. 100005 is a child of the built-in rule **31103** (`if_sid 31103`): if 31103 does not fire for an OR-based payload, 100005 is never evaluated.
@@ -64,4 +64,6 @@ The deployed 100005 already matches `%27`, so URL encoding alone does not explai
 ### Next steps
 - ~~Feed the exact `access_log` line to `wazuh-logtest`~~ done
 - ~~Add a separate rule under the Apache access parent instead of 31103~~ done (100007 / 100008)
-- Re-check 100007 / 100008 against live `alerts.json`, then verify the iptables Active Response block (see [T1190-sqli.md](T1190-sqli.md#validation))
+- ~~Re-check 100007 / 100008 against live `alerts.json`~~ done (2026-12-21)
+- Verify the iptables Active Response block (see [T1190-sqli.md](T1190-sqli.md#validation))
+- Re-measure 100007 on a real access log (current numbers use a public payload list + documentation sentences)

@@ -60,6 +60,7 @@ services:
       - ./wazuh/logs:/var/log/fgt-sim
       - ./wazuh/config/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
       - ./wazuh/config/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+      - ./wazuh/active-response/ar-test.sh:/wazuh-config-mount/active-response/bin/ar-test.sh:ro
 
   # RTU 사이드카 지표 모사 (nginx 가 rtu-sim/metrics 를 /metrics 로 내준다). RTU Zabbix 템플릿 시험용.
   rtu-metrics-sim:
@@ -80,6 +81,20 @@ services:
       - ${RTU_REPO_DIR:-../reservoir-rtu-lab}:/app:ro
       - ./rtu-real:/real:ro
       - ./rtu-real/state:/state
+
+  # 실제 게이트웨이(gateway.py) + 가짜 관제 서버: 서버가 내리는 안전 모드 · 차단을 받는 경로(safe_mode · blocked_sources 지표)를 시험한다.
+  # 장치 비밀값(firmware/rtu/secrets.h, gitignore 대상 실제 값)은 쓰지 않는다 - 컨테이너 안에서 가짜 값으로 새로 만든다.
+  rtu-gateway:
+    image: python:3.12-slim
+    restart: unless-stopped
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      OPERATOR_TOKEN: test-operator-token
+    command: sh /real/gw_start.sh
+    volumes:
+      - ${RTU_REPO_DIR:-../reservoir-rtu-lab}:/app:ro
+      - ./rtu-real:/real:ro
+      - ./rtu-real/state:/state:ro
 
 volumes:
   zbx-db-data:

@@ -94,3 +94,10 @@ flowchart LR
 - 사이드카 코드 위치는 `.env` 의 `RTU_REPO_DIR` (기본 `../reservoir-rtu-lab`). 지표 포트(9102)는 컨테이너 네트워크 안에서만 열린다.
 - 한계: 실제 RTU 장치(ESP32)는 쓰지 않았다. 프록시 모드는 서버의 안전 모드 · 차단 지시를 받지 않아 그 두 경보는 시험하지 못했다.
 - `rtu-metrics-sim`(nginx 로 고정 지표 제공)은 초기 시험용으로 남겨 두었다. 실제 사이드카를 쓰면 필요 없다.
+
+## 실제 분석기 · 코퍼스 · 게이트웨이 확인 (2026-12-21)
+- `python tests/live_replay.py`: logtest 가 아니라 **실제 Wazuh 분석기**(`alerts.json`)로 확인한다. 시나리오 15개 + Active Response 3개, 18/18 통과. 입력은 `wazuh/logs/*.log` 에 덧붙이고 Wazuh 로그 수집기가 읽는다 (`ossec.conf` 의 localfile).
+- **logtest 와 실제가 달랐던 점:** 커널 타임스탬프가 없는 단순화한 PORTSCAN 줄(`kernel: PORTSCAN: IN=...`)은 logtest 에서는 100004 가 걸리지만 실제 분석기에는 3번 모두 도달하지 않았다. 실제 iptables 형식(`kernel: [12345.678901] PORTSCAN: ... SYN`)은 3번 모두 100004 가 발화했다. 도달하지 않는 원인은 확인하지 못했다.
+- `python tests/sqli_corpus.py`: SecLists SQLi 페이로드 344개 + 자연어 검색어 389개로 SQLi 룰을 잰다 (수치는 `home-soc-lab/docs/replay-2026-12-20.md`).
+- Active Response: 연쇄 룰(100001 · 100002 · 100008)이 발화하면 시험용 명령 `wazuh/active-response/ar-test.sh` 가 실행된다. **iptables 차단이 아니라 실행 경로만** 확인한 것이다.
+- `rtu-gateway`: 실제 `gateway.py` 를 가짜 관제 서버와 함께 돌려 RTU 템플릿의 `safe_mode` · `blocked_sources` 경보를 확인했다 (`rtu-real/gw_*.py`). 장치 비밀값 파일은 쓰지 않고 가짜 값으로 만든다.

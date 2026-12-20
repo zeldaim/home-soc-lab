@@ -15,7 +15,9 @@ A home SOC environment built from scratch — threat detection rules, active res
 docs/                      시나리오별 기록 · 탐지 공백 · 트러블슈팅 · 재현 결과 (replay-2026-12-20.md)
 homelab-zabbix-wazuh/      재현 환경 (docker compose: Zabbix 7.0 + FortiGate 모사 + Wazuh 4.9.0)
   wazuh/config/local_rules.xml   현재 룰 모음 (100001 · 100002 · 100004 · 100005 · 100006 · 100007 · 100008)
-  tests/replay.py                공격/정상 로그 재생 시험 (17건)
+  tests/replay.py                공격/정상 로그 재생 시험 (logtest, 17건)
+  tests/live_replay.py           실제 분석기(alerts.json) 시험 (18건, Active Response 포함)
+  tests/sqli_corpus.py           공개 SQLi 페이로드 344개 + 정상 검색어 389개 측정
   docs/img/                      구성도 · Zabbix 화면 캡처
 ```
 

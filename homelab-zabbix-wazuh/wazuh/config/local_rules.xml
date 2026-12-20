@@ -53,7 +53,7 @@
        재현에서 100005 가 놓친 OR 1=1 · DROP · '-- 를 잡고, 정상 검색어(select a hotel 등)는 안 잡는지 tests/ 로 확인한다. -->
   <rule id="100007" level="10">
     <if_sid>31100</if_sid>
-    <url type="pcre2">(?i)(union(\s|\+|%20)+(all(\s|\+|%20)+)?select|(\s|\+|%20)(or|and)(\s|\+|%20)+(%27|')?\w+(%27|')?(\s|\+|%20)*(=|%3D)|;(\s|\+|%20)*(drop|delete|insert|update)|(%27|')(\s|\+|%20)*(--|%23|#)|(%27|')(\s|\+|%20)*(or|and)(\s|\+|%20)|(sleep|benchmark|pg_sleep)(\s|\+|%20)*(\(|%28))</url>
+    <url type="pcre2">(?i)(union(\s|\+|%20)+(all(\s|\+|%20)+)?select|(^|[^A-Za-z0-9_%]|%20|%28|%27)(or|and)(\s|\+|%20)+(\(|%28|%27|'|\")*\w+(%27|'|\")?(\s|\+|%20)*(=|%3D)|;(\s|\+|%20)*(drop|delete|insert|update)|(%27|'|\")(\s|\+|%20)*(--|%23|#)|(%27|'|\")(\s|\+|%20)*(or|and)(\s|\+|%20)|(sleep|benchmark|pg_sleep)(\s|\+|%20)*(\(|%28)|waitfor(\s|\+|%20)+delay|declare(\s|\+|%20)+(%40|@)\w+|(exec|execute)(\s|\+|%20)+(xp_|sp_|immediate)|(\s|\+|%20)in(\s|\+|%20)*(\(|%28)(\s|\+|%20)*select)</url>
     <description>SQL Injection pattern detected (SQL syntax form) - MITRE T1190</description>
     <mitre>
       <id>T1190</id>
