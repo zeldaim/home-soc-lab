@@ -4,7 +4,7 @@
 
 A home SOC environment built from scratch — threat detection rules, active response, and IaC automation targeting a cloud security career.
 
-> **Status:** first home SOC lab (2026-04 – 05), no longer actively developed. Later detection work continues in [soc-detection-notes](https://github.com/zeldaim/soc-detection-notes), [ml_detection](https://github.com/zeldaim/ml_detection) and [reservoir-rtu-lab](https://github.com/zeldaim/reservoir-rtu-lab).
+> **Status:** Archived lab — active detection rules moved to [soc-detection-notes](https://github.com/zeldaim/soc-detection-notes). This repo keeps the original 2026-04 – 05 first home SOC lab (Wazuh 4.9 + ELK) plus the later replay and Zabbix-vs-Wazuh experiments (2026-12); related work continues in [ml_detection](https://github.com/zeldaim/ml_detection) and [reservoir-rtu-lab](https://github.com/zeldaim/reservoir-rtu-lab).
 > Replay (2026-12-20): [`docs/replay-2026-12-20.md`](docs/replay-2026-12-20.md) · Zabbix vs Wazuh homelab: [`homelab-zabbix-wazuh/`](homelab-zabbix-wazuh/)
 > Troubleshooting log: [`docs/troubleshooting.md`](docs/troubleshooting.md) · Open gaps: [`docs/detection-gaps.md`](docs/detection-gaps.md) · Upstream reports: [wazuh/wazuh#35707](https://github.com/wazuh/wazuh/issues/35707), [#36029](https://github.com/wazuh/wazuh/issues/36029)
 
